@@ -23,6 +23,13 @@ class BaseOrgViewSet(viewsets.ModelViewSet):
 
     permission_classes = [IsAuthenticated]
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        org_id = self.request.org_id
+        if not org_id:
+            return qs.none()
+        return qs.filter(organization_id=org_id)
+
     def perform_create(self, serializer):
         org_id = self.request.org_id
         if not org_id:
@@ -60,9 +67,9 @@ class ShippingRateViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         org_id = self.request.org_id
-        if org_id:
-            qs = qs.filter(zone__organization_id=org_id)
-        return qs
+        if not org_id:
+            return qs.none()
+        return qs.filter(zone__organization_id=org_id)
 
     def perform_create(self, serializer):
         org_id = self.request.org_id
@@ -89,9 +96,9 @@ class RefundViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         org_id = self.request.org_id
-        if org_id:
-            qs = qs.filter(organization_id=org_id)
-        return qs
+        if not org_id:
+            return qs.none()
+        return qs.filter(organization_id=org_id)
 
     def perform_create(self, serializer):
         order = serializer.validated_data["order"]
