@@ -42,6 +42,7 @@
 
 <p align="center">
   <a href="#-quick-start">Quick Start</a> •
+  <a href="#-screenshots">Screenshots</a> •
   <a href="#-features">Features</a> •
   <a href="#-tech-stack">Tech Stack</a> •
   <a href="#-api-reference">API Docs</a> •
@@ -61,6 +62,55 @@ Tujjar is a **complete, self-hosted marketplace platform** built with modern tec
 - **Multi-Tenant** — Organization-based isolation. Run one instance, serve multiple stores.
 - **Self-Hostable** — Docker Compose one-command deployment. Your data stays on your servers.
 - **Extensible** — Built with Django + Next.js. Add any feature, integrate any service.
+
+---
+
+## 📸 Screenshots
+
+A visual tour of Tujjar — the marketing site, merchant dashboard, visual page builder, storefront, and platform admin.
+
+<p align="center">
+  <img src="docs/screenshots/landing-en.jpg" alt="Tujjar landing page — Your souk, yours to run" width="100%"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.jpg" alt="Merchant dashboard" width="49%"/>
+  <img src="docs/screenshots/page-builder.jpg" alt="Drag-and-drop visual page builder" width="49%"/>
+</p>
+
+<p align="center">
+  <em>Merchant dashboard and the drag-and-drop page builder.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/storefront-home.jpg" alt="Storefront home page" width="100%"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/storefront-shop.jpg" alt="Storefront catalog" width="49%"/>
+  <img src="docs/screenshots/storefront-product.jpg" alt="Storefront product page" width="49%"/>
+</p>
+
+<p align="center">
+  <em>Themed storefront: home, catalog, and product pages — rendered from the same sections as the builder.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/admin.jpg" alt="Platform admin overview" width="49%"/>
+  <img src="docs/screenshots/analytics.jpg" alt="Store analytics dashboard" width="49%"/>
+</p>
+
+<p align="center">
+  <em>Platform administration and store analytics.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/landing-ar.jpg" alt="Arabic RTL landing page" width="100%"/>
+</p>
+
+<p align="center">
+  <em>Full RTL support — the same experience in Arabic.</em>
+</p>
 
 ---
 

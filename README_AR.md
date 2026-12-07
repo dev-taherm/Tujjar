@@ -42,6 +42,7 @@
 
 <p align="center">
   <a href="#-بداية-سريعة">بداية سريعة</a> •
+  <a href="#-لقطات-الشاشة">لقطات الشاشة</a> •
   <a href="#-المميزات">المميزات</a> •
   <a href="#-التقنيات">التقنيات</a> •
   <a href="#-مرجع-الـ-api">توثيق API</a> •
@@ -61,6 +62,55 @@
 - **متعدد المستأجرين** — عزل قائم على المنظمات. شغّل نسخة واحدة، قدّم عدة متاجر.
 - **مستضافة ذاتياً** — نشر بأمر واحد عبر Docker Compose. بياناتك تبقى على خوادمك.
 - **قابل للتوسع** — مبني بـ Django + Next.js. أضف أي ميزة، تكامل مع أي خدمة.
+
+---
+
+## 📸 لقطات الشاشة
+
+جولة مرئية في تجار — الموقع التسويقي، لوحة تحكم التاجر، محرر الصفحات المرئي، واجهة المتجر، ولوحة إدارة المنصة.
+
+<p align="center">
+  <img src="docs/screenshots/landing-ar.jpg" alt="الصفحة الرئيسية لتجار بالعربية" width="100%"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.jpg" alt="لوحة تحكم التاجر" width="49%"/>
+  <img src="docs/screenshots/page-builder.jpg" alt="محرر الصفحات المرئي بالسحب والإفلات" width="49%"/>
+</p>
+
+<p align="center">
+  <em>لوحة تحكم التاجر ومحرر الصفحات المرئي.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/storefront-home.jpg" alt="الصفحة الرئيسية لواجهة المتجر" width="100%"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/storefront-shop.jpg" alt="كتالوج المنتجات" width="49%"/>
+  <img src="docs/screenshots/storefront-product.jpg" alt="صفحة المنتج" width="49%"/>
+</p>
+
+<p align="center">
+  <em>واجهة متجر بسمة مخصصة: الرئيسية والكتالوج وصفحة المنتج.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/admin.jpg" alt="لوحة إدارة المنصة" width="49%"/>
+  <img src="docs/screenshots/analytics.jpg" alt="تحليلات المتجر" width="49%"/>
+</p>
+
+<p align="center">
+  <em>إدارة المنصة وتحليلات المتجر.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/landing-en.jpg" alt="الصفحة الرئيسية بالإنجليزية" width="100%"/>
+</p>
+
+<p align="center">
+  <em>دعم كامل للغتين — نفس التجربة بالإنجليزية والعربية مع اتجاه RTL.</em>
+</p>
 
 ---
 
