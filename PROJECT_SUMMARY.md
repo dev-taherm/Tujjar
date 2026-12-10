@@ -18,7 +18,7 @@ Tujjar/
 ├── backend/                     # Django 4.2 + DRF API server
 │   ├── apps/                    # 24 modular Django apps (feature domains)
 │   ├── config/                  # settings (base/dev/prod/testing), urls, celery
-│   ├── tests/                   # pytest suite: unit/ (35 files), factories/
+│   ├── tests/                   # pytest suite: unit/ (34 files) + themes/templates app suites (4 files)
 │   ├── conftest.py              # shared pytest fixtures (user, org, store, product…)
 │   ├── bootstrap_demo.py        # demo org/store seeder
 │   └── pyproject.toml           # Python deps, ruff, mypy, pytest config
@@ -45,14 +45,14 @@ Tujjar/
 
 | Layer | Technology |
 |---|---|
-| Backend | Django 4.2 + Django REST Framework, Python 3.10+ (typed, `mypy --strict`) |
+| Backend | Django 4.2 + Django REST Framework, Python 3.10+ (typed; mypy configured, not yet run in CI) |
 | Auth | JWT via SimpleJWT (15 min access / 24 h refresh, rotation + blacklist), TOTP 2FA, Fernet-encrypted secrets |
 | Database | PostgreSQL 16 + pgvector (SQLite fallback in dev/tests) |
 | Cache / broker | Redis 7 (cache, sessions, Celery broker) |
 | Background jobs | Celery 5 + django-celery-beat (DatabaseScheduler) + django-celery-results |
 | Storage | MinIO / AWS S3 via django-storages (S3-compatible media) |
-| AI | LiteLLM + LangChain over a custom multi-provider abstraction (6 providers) |
-| Payments | Stripe SDK (Checkout Sessions + signed webhooks), COD, bank transfer |
+| AI | Direct-SDK multi-provider abstraction — OpenAI, Anthropic, Groq, Ollama, OpenRouter. Gemini is selectable but unimplemented; LiteLLM/LangChain are declared but unused. |
+| Payments | Stripe Checkout + signed webhooks for cards. COD and bank transfer are config flags with no collection/reconciliation workflow. |
 | API docs | drf-spectacular → Swagger `/api/docs/`, ReDoc `/api/redoc/`, schema `/api/schema/` |
 | Frontend | Next.js 16 (App Router, standalone output) + React 19 + TypeScript 5 |
 | UI | Tailwind CSS 4 (CSS-first config), hand-rolled shadcn-style kit on Radix-style primitives, CVA, lucide icons |
@@ -81,7 +81,7 @@ Classic modular monorepo with three cleanly separated surfaces:
 - `TenantMiddleware` (`apps/core/middleware.py`) parses the JWT's **`org_id` claim**, validates the org is active (Redis-cached 60 s), and stores it in thread-local state.
 - `TenantManager` (`apps/core/managers.py`) auto-filters every queryset by that org; `.unscoped` manager escapes tenancy for platform-level code.
 - `TenantViewSet` / `TenantReadOnlyViewSet` (`apps/core/viewsets.py`) wire tenancy + RBAC + audit logging into every ViewSet.
-- RBAC: `Organization` → `Role` (6 roles, 25 permissions, e.g. `products.create`, `billing.manage`, `ai.use`) → `OrganizationMembership`; enforced fail-closed by `HasOrganizationPermission`; platform admins bypass via `IsPlatformAdmin`.
+- RBAC: `Organization` → `Role` (6 roles, 26 permissions, e.g. `products.create`, `billing.manage`, `ai.use`) → `OrganizationMembership`; enforced fail-closed by `HasOrganizationPermission`; platform admins bypass via `IsPlatformAdmin`.
 - Org switching: `POST /api/v1/auth/switch-org/` reissues a token with the new `org_id`.
 
 ### Dual authentication realms
@@ -105,22 +105,22 @@ Each app follows the same shape: `models.py`, `serializers.py`, `views.py`, `url
 | **stores** | `Store` (slug subdomain `{slug}.{STORE_DOMAIN}` or custom domain, JSON settings/navigation/footer/translations, SEO/OG fields) + `StoreDomain` verification; store-creation wizard endpoints |
 | **products** | `Product` + variants, options, images (≤10), SEO, inventory; `Category`, `Collection`, `InventoryMovement`; CSV import/export; `seed_store_data` command |
 | **orders** | `Cart`/`CartItem` (add/update/remove/checkout), `Order` with explicit **status state machine** (pending→confirmed→processing→shipped→delivered / cancelled / refunded) + `OrderStatusHistory`; bulk actions, CSV export, ship/deliver/cancel/timeline/notes |
-| **commerce** | The pricing engine: `Discount` (percentage/fixed/free-shipping, usage + per-customer limits, product scoping), `TaxRate` (inclusive/exclusive, country/state/postal specificity), `ShippingZone`/`ShippingRate`, `Refund` (proportional restocking); shared `build_quote` + `create_order_from_quote` used by dashboard *and* storefront checkout |
-| **payments** | `Payment` (COD / bank transfer / Stripe card); creates Stripe Checkout Sessions, verifies + processes signed webhooks, idempotent `mark_order_paid`; public `checkout_config` endpoint |
+| **commerce** | The pricing engine: `Discount` (percentage/fixed/free-shipping, usage + per-customer limits, product scoping), `TaxRate` (inclusive/exclusive, country/state/postal specificity), `ShippingZone`/`ShippingRate`, `Refund` (proportional restocking); shared `build_quote` + `create_order_from_quote` used by dashboard *and* storefront checkout. Refunds are bookkeeping-only — no Stripe refund call. |
+| **payments** | `Payment` (COD / bank transfer / Stripe card); creates Stripe Checkout Sessions, verifies + processes signed webhooks, idempotent `mark_order_paid`; public `checkout_config` endpoint. COD/bank are hardcoded `True` flags with no collection flow. |
 | **webhooks** | Merchant outbound webhooks: `WebhookEndpoint` (event subscriptions) + `WebhookDelivery`; **HMAC-SHA256 signing** (`X-Tujjar-Signature`), Celery delivery with 3 retries |
 | **customers** | Storefront shoppers: `Customer` (loyalty points, stats), `Address`, `WishlistItem`, `Review`, `LoyaltyTransaction`, `SavedCart`; separate per-store JWT auth for shoppers |
-| **pages** | Page builder backend: `Page` (JSON `content_schema` sections + per-locale translations + SEO/OG) and `PageVersion` snapshots; `section_registry.py` defines ~17 section types |
+| **pages** | Page builder backend: `Page` (JSON `content_schema` sections + per-locale translations + SEO/OG) and `PageVersion` snapshots; `section_registry.py` defines 16 section types |
 | **themes** | Theme engine: `Theme` (JSON colors/typography/spacing/dark-mode), `ThemePreset`, `ThemeVersion`, **parent-theme inheritance via deep merge**; system + per-org themes; `seed_themes` |
 | **templates** | Full store templates: `Template` (theme + pages + navigation + footer + demo content), `TemplateVersion`, `StoreBackup`; ships bilingual EN/AR seed templates; `seed_templates` |
 | **media** | `MediaFolder` (nested) + `MediaAsset` (upload/move/stats), backed by MinIO/S3 in production |
-| **search** | Unified `SearchIndex` (Postgres full-text `SearchVectorField`, entity-type boost weights) covering product/page/collection/category/customer/blog_post; `SearchQuery` analytics log; signal- + Celery-maintained |
-| **analytics** | `Event` tracking (page_view, product_view, add_to_cart, purchase, search, signup, newsletter_subscribe, click, custom) + `DailyStats` rollups; dashboard summary endpoint (30/60-day deltas, top products, traffic sources) |
-| **notifications** | In-app `Notification` (order/product/store/billing/system/AI types, action URLs, read state) + `NotificationPreference`; Celery transactional emails |
-| **billing** | SaaS subscriptions: `Plan` (limits: max products/orders/storage/ai_generations, trial days), `Subscription` (trialing/active/past_due/canceled), `Invoice`, `PaymentMethod`; `check_plan_limits` enforcement; Stripe checkout wiring; trial-expiry checks |
-| **ai** | `AIProvider` per org (**OpenAI, Anthropic, Gemini, Groq, Ollama, OpenRouter** — keys Fernet-encrypted at rest), `AIConversation`/`AIMessage` chat assistant with store context, `AIGenerationLog`; services: chat, product ideas, sentiment, content generation (descriptions, titles, SEO copy, blog posts) |
-| **audit** | Immutable `AuditLog` (action, resource, old/new values, IP, user-agent) written automatically from tenant viewsets; admin query endpoint |
+| **search** | `SearchIndex` + `SearchQuery` with signal/Celery indexers — but `search_vector` is never populated. Ranking is trigram similarity (requiring an un-migrated `pg_trgm` extension) or `icontains` with a constant score; boost weights are unused; the storefront search bypasses the index. |
+| **analytics** | `Event` tracking (page_view, product_view, add_to_cart, purchase, search, signup, newsletter_subscribe, click, custom) + `DailyStats` rollups; dashboard summary endpoint (30/60-day deltas, top products, live traffic sources). The rollup task does not write `total_customers`, `total_searches`, `conversion_rate`, `average_order_value`, or `traffic_sources`. |
+| **notifications** | In-app `Notification` (order/product/store/billing/system/AI types, action URLs, read state) + `NotificationPreference`; Celery email tasks exist, but `send_order_confirmation_email` is never invoked. |
+| **billing** | SaaS subscription models: `Plan` (limits: max products/orders/storage/ai_generations, trial days), `Subscription` (trialing/active/past_due/canceled), `Invoice`, `PaymentMethod`. `check_plan_limits` is defined but never called; subscription checkout returns `success_url` without Stripe; trial-expiry task is unscheduled. |
+| **ai** | `AIProvider` per org (**OpenAI, Anthropic, Groq, Ollama, OpenRouter** work; **Gemini** is selectable but unimplemented), `AIConversation`/`AIMessage` chat, `AIGenerationLog`; content/product generation. Provider keys are stored **plaintext** — the Fernet helpers exist but are never called. |
+| **audit** | `AuditLog` (action, resource, old/new values, IP, user-agent) written from tenant viewsets; admin query endpoint. Coverage is hand-wired per viewset, not automatic. |
 | **platform** | Platform-admin surface (staff/superuser): users, organizations, stores, plans, `SystemConfig`, platform dashboard stats |
-| **marketplace** | Theme/template marketplace: `MarketplaceListing` (draft→pending→approved review flow, free/paid), `MarketplaceReview`, `MarketplaceOrder` (purchase/install) |
+| **marketplace** | Theme-only marketplace: `MarketplaceListing` (draft→pending→approved, free/paid), `MarketplaceReview`, `MarketplaceOrder`. Install is a no-op counter increment; no moderation endpoint, payment, or licensing. |
 | **storefront** | **Public, unauthenticated** store rendering API: home/products/categories/collections/pages, robots.txt + sitemap.xml per store, blog (list/post/categories/subscribe/RSS), checkout quote + place order; Redis caching (5-min TTL) with cross-app invalidation |
 | **blog** | Full CMS: `BlogPost` (scheduled publish/expire), categories, tags, authors, comments, subscribers, settings; Celery-scheduled publishing |
 
@@ -153,7 +153,7 @@ Full interactive docs: **Swagger at `/api/docs/`**, ReDoc at `/api/redoc/`, Open
 
 ## 6. Background Jobs (Celery)
 
-Beat scheduler = database-backed; worker concurrency 2; tasks routed to a `default` queue (300 s hard / 240 s soft time limits).
+Beat scheduler = database-backed; worker concurrency 2; tasks routed to a `default` queue (300 s hard / 240 s soft time limits). **No `CELERY_BEAT_SCHEDULE` is defined or seeded**, so the tasks below exist but do not run automatically until periodic schedules are created.
 
 | Task | App | What it does |
 |---|---|---|
@@ -164,14 +164,14 @@ Beat scheduler = database-backed; worker concurrency 2; tasks routed to a `defau
 | `check_trial_expiry` | billing | Trial lifecycle enforcement |
 | `deliver_webhook` | webhooks | Signed webhook fan-out, 3 retries w/ backoff |
 
-**Outbound webhook events:** `order.created`, `order.paid`, `order.status_changed`, `order.refunded`, `product.created`, `product.updated`, `review.created`. Dispatch is best-effort and never blocks commerce flows.
+**Outbound webhook events:** `order.created`, `order.paid`, `order.status_changed`, and `order.refunded` are emitted. `product.created`, `product.updated`, and `review.created` are declared but never dispatched. Dispatch is best-effort and never blocks commerce flows.
 
 ---
 
 ## 7. Caching, Search & Performance
 
 - **Redis cache** (locmem in dev): tenant-org active check (60 s), storefront payloads (300 s TTL) with explicit invalidation helpers (`invalidate_store`, `invalidate_store_seo`, `invalidate_stores_for_theme` walking theme inheritance, `invalidate_org_stores`) triggered from signals across stores/themes/products/pages/blog. Sessions are cache-backed.
-- **Search:** Postgres full-text over the unified `SearchIndex` with trigram similarity support, boost weights per entity type; every query and clicked result is logged in `SearchQuery` for analytics.
+- **Search:** a `SearchIndex` facade, not full-text. `search_vector` is never populated; ranking is trigram similarity (requires an un-migrated `pg_trgm` extension) or `icontains` with a constant `0.5` score; boost weights are unused; `SearchQuery` logs only org/query/count (no store, visitor, session, or click data); storefront search uses plain `icontains`.
 - **Frontend caching:** Next.js ISR (`revalidate: 300`) with granular cache tags (`store:{slug}`, `store:{slug}:products`, …), plus a root `sitemap.ts` (revalidate 900) and per-store robots/sitemap rewrites.
 
 ---
@@ -227,7 +227,7 @@ A full Shopify-style section editor with **three modes** persisted in localStora
 | **Commerce** | Discounts, tax rates, shipping zones/rates, refunds dashboards; shared checkout quote engine |
 | **Payments** | Stripe Checkout + signed webhook, COD, bank transfer; `checkout_config` drives the storefront checkout |
 | **Customers** | Storefront accounts per store, addresses, wishlist, reviews, loyalty points, saved carts; cart merge on login |
-| **AI** | Provider config UI (6 providers), chat assistant, product generator, content generation, blog AI (generate/improve posts) |
+| **AI** | Provider config UI (6 choices, 5 implemented; Gemini errors), chat assistant, product generator, content generation, blog AI (generate/improve posts). Keys are stored plaintext. |
 | **Analytics** | Summary + revenue charts, realtime stats polled every 30 s, top products, traffic sources |
 | **Blog** | Tiptap 3 editor suite, categories/tags/authors/comments/subscribers/settings, scheduling, autosave, AI assist |
 | **Themes & Templates** | Color/typography/spacing/radius/animations/dark-mode editors, versions + rollback, import/export/duplicate/install; template pages/nav/footer editors; 4-step store-creation wizard |

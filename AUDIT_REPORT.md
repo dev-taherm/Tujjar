@@ -1,9 +1,35 @@
 # TUJJAR — COMPREHENSIVE PLATFORM AUDIT REPORT
 
+> **ARCHIVED — June 2026 snapshot.** This report is kept for historical context. It is **not** a description of the current codebase: many critical findings below (checkout, payments, taxes, shipping, coupons, customer accounts, reviews/wishlist, SEO, webhooks, RBAC enforcement) have since been implemented. For the current evidence-based assessment, use `SHOPIFY_COMPETITIVENESS_AUDIT.md` (Revision 2, Nov 2026).
+
 **Date:** June 14, 2026
 **Auditor:** Independent Expert Panel (Architecture, Security, Performance, UX, DevOps, QA)
 **Scope:** Full codebase review — Backend (Django), Frontend (Next.js), Database, APIs, Auth, Multi-tenancy, Builder, AI, DevOps
-**Verdict:** NOT production-ready for paying customers
+**Verdict at the time:** NOT production-ready for paying customers
+
+---
+
+## Status Update (Nov 2026)
+
+The table below maps this report's biggest findings to the current code. Items marked **Open** are still launch blockers; items marked **Fixed** are implemented and covered by tests.
+
+| June 2026 finding | Current status | Evidence |
+|---|---|---|
+| Payment processing not implemented | **Partially fixed.** Stripe Checkout Session creation + signature-verified webhook + idempotent `mark_order_paid` are real. COD/bank transfer remain config flags, and refunds never call Stripe. | `backend/apps/payments/services.py`; `backend/apps/commerce/services.py:500-565` |
+| Checkout flow not implemented | **Fixed for card checkout.** Storefront quote + place-order pages exist; server-side pricing is authoritative. COD/bank have no fulfillment workflow. | `frontend/src/app/[locale]/shop/[slug]/shop/checkout/page.tsx`; `backend/apps/storefront/views.py:915-1134` |
+| Coupons/discounts missing | **Fixed.** Percentage/fixed/free-shipping discounts with usage limits, product scoping, and quote integration. `max_uses` has a race and `currency` is ignored. | `backend/apps/commerce/models.py:15-110`; `services.py:98-155` |
+| Tax and shipping missing | **Fixed for rates.** `TaxRate` (inclusive/exclusive, postal→state→country) and `ShippingZone`/`ShippingRate` are wired into quotes. No labels/carrier API. | `backend/apps/commerce/models.py:113-260`; `services.py:160-248` |
+| Reviews, wishlist, customer accounts missing | **Fixed.** Per-store customer JWT auth, account area, orders, wishlist, addresses, reviews, loyalty. Customer logout is still broken. | `backend/apps/customers/`; `frontend/src/app/[locale]/shop/[slug]/account/page.tsx` |
+| SEO missing | **Fixed.** SSR storefront with per-route metadata, canonical, hreflang, OG/Twitter, JSON-LD, robots/sitemap. Blog OG image remains a stub. | `frontend/src/app/[locale]/shop/**`; `robots.ts`; `sitemap.ts` |
+| Webhooks missing | **Fixed.** HMAC-SHA256 signing, Celery retries, delivery log. Three of seven declared events are never emitted. | `backend/apps/webhooks/` |
+| RBAC enforcement missing | **Fixed.** `TenantViewSet` + fail-closed `HasOrganizationPermission`; 26 permissions and 6 roles seeded. Blog permissions are referenced but not seeded. | `backend/apps/core/viewsets.py`; `core/permissions.py`; `organizations/signals.py` |
+| Search is Postgres full-text | **Still false in the other direction.** `SearchVectorField` is never populated; ranking is trigram/`icontains`; the storefront bypasses the index. | `backend/apps/search/models.py:43`; `search/views.py:45-82` |
+| 16 backend / 2 frontend test files, <10% coverage | **Fixed.** 38 backend test files with an 80% coverage gate; 8 frontend files. No E2E. | `backend/tests/`; `frontend/src/**/__tests__/`; `.github/workflows/ci.yml` |
+| Billing is models only | **Still open.** Subscription checkout returns `success_url` without Stripe; plan limits are never enforced; trial expiry is unscheduled. | `backend/apps/billing/views.py:66-104`; `billing/tasks.py` |
+| SSL/TLS complete | **Still open.** Nginx has no `listen 443`; prod compose publishes 443 without a TLS server block or certificates. | `docker/nginx/nginx.conf`; `docker-compose.prod.yml` |
+| Sentry, monitoring, backups, DR missing | **Still open.** No SDK, no Prometheus/Grafana, no backup/restore job. | `backend/.env.example`; `docker/` |
+| AI: 6 providers via LiteLLM | **Partially true.** Five direct-SDK providers work; Gemini is selectable but unimplemented; LiteLLM/LangChain are unused. AI keys are stored plaintext. | `backend/apps/ai/services/__init__.py`; `ai/models.py:57-74` |
+| Marketplace models exist, no UI | **Still mostly open.** Browse/review/order models exist, but install is a no-op counter increment; no moderation or payment. | `backend/apps/marketplace/views.py:39-45` |
 
 ---
 
